@@ -42,7 +42,7 @@ class Settings(BaseSettings):
 
     # Approved hosts for direct authorized media URL fetching (comma-separated).
     # Empty by default (fail closed to prevent arbitrary URL fetching / SSRF).
-    ALLOWED_MEDIA_HOSTS: str = ""
+    ALLOWED_MEDIA_HOSTS: str = "sunilweb.store,youtube.com,youtu.be,googlevideo.com"
 
     # Optional allowlist of PHP backend egress IPs (comma-separated). Empty = disabled.
     ALLOWED_CLIENT_IPS: str = ""
