@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     # Explicit opt-in flags for authorized yt-dlp inspection/processing ONLY.
     # Strict compliance: never enables bypasses, cookies, or client rotation.
     ENABLE_AUTHORIZED_YTDLP_METADATA: bool = True
-    ENABLE_AUTHORIZED_YTDLP_DOWNLOAD: bool = False
+    ENABLE_AUTHORIZED_YTDLP_DOWNLOAD: bool = True
 
     # Approved hosts for direct authorized media URL fetching (comma-separated).
     # Empty by default (fail closed to prevent arbitrary URL fetching / SSRF).
