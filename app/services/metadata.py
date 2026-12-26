@@ -351,14 +351,19 @@ class MetadataService:
             and authorization_confirmed
             and metadata.video_id
         ):
-            inspected = await self._inspect_authorized_formats_ytdlp(metadata.url)
-            if inspected:
-                formats = inspected + formats
-                source_inspection_used = True
-                notice = (
-                    "Formats reflect what was legitimately exposed without circumvention, "
-                    "plus supported FFmpeg conversion targets."
-                )
+            try:
+                inspected = await self._inspect_authorized_formats_ytdlp(metadata.url)
+                if inspected:
+                    formats = inspected + formats
+                    source_inspection_used = True
+                    notice = (
+                        "Formats reflect what was legitimately exposed without circumvention, "
+                        "plus supported FFmpeg conversion targets."
+                    )
+            except Exception:
+                # If format inspection is blocked (e.g. YouTube bot challenge on datacenter IP),
+                # continue with official metadata and default processing targets
+                pass
 
         return YouTubeFormatsData(
             metadata=metadata,
@@ -373,14 +378,14 @@ class MetadataService:
         except ImportError:
             return []
 
+        from app.utils.ytdlp_helper import get_ytdlp_common_opts
+
         def _extract() -> dict[str, Any]:
-            opts = {
-                "quiet": True,
-                "no_warnings": True,
+            opts = get_ytdlp_common_opts()
+            opts.update({
                 "skip_download": True,
-                "noplaylist": True,
                 "socket_timeout": int(self.settings.HTTP_TIMEOUT_SECONDS),
-            }
+            })
             with yt_dlp.YoutubeDL(opts) as ydl:
                 return ydl.extract_info(url, download=False)
 
