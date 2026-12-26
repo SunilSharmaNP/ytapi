@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import __version__
 from app.config import Settings, get_settings
 from app.errors import APIError, ErrorCode, error_response
-from app.routes import health, jobs, media, youtube
+from app.routes import health, jobs, media, ssytdl_compat, youtube
 from app.services.job_store import InMemoryJobStore
 from app.services.media_processor import MediaProcessor
 from app.services.storage import EphemeralStorage
@@ -170,6 +170,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.include_router(youtube.router)
     app.include_router(media.router)
     app.include_router(jobs.router)
+    app.include_router(ssytdl_compat.router)
 
     return app
 
