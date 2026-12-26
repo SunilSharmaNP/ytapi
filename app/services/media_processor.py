@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import json
 import logging
 from pathlib import Path
+import re
 import shutil
 from urllib.parse import urljoin
 
@@ -265,6 +266,75 @@ class MediaProcessor:
             status_code=400,
         )
 
+    async def _download_authorized_yt_stream(
+        self,
+        url: str,
+        job_dir: Path,
+        output_format: OutputFormat,
+        video_max_height: int | None = None,
+    ) -> Path:
+        """Downloads authorized media stream strictly without cookies, bot bypasses, or player rotation."""
+        try:
+            import yt_dlp  # type: ignore[import-not-found]
+        except ImportError as exc:
+            raise APIError(
+                code=ErrorCode.CONFIGURATION_ERROR,
+                message="Optional yt-dlp dependency is not installed.",
+                status_code=503,
+            ) from exc
+
+        is_audio = output_format in {
+            OutputFormat.MP3,
+            OutputFormat.M4A,
+            OutputFormat.WAV,
+            OutputFormat.FLAC,
+        }
+
+        if is_audio:
+            fmt_selector = "ba/b"
+        elif video_max_height:
+            fmt_selector = f"bv*[height<={video_max_height}]+ba/b[height<={video_max_height}]/b"
+        else:
+            fmt_selector = "bv*+ba/b"
+
+        out_template = str(job_dir / "input_source.%(ext)s")
+        ydl_opts = {
+            "format": fmt_selector,
+            "outtmpl": out_template,
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "socket_timeout": int(self.settings.HTTP_TIMEOUT_SECONDS),
+            "max_filesize": self.settings.max_remote_download_bytes,
+        }
+
+        def _do_download() -> str:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                return ydl.prepare_filename(info)
+
+        try:
+            downloaded = await asyncio.to_thread(_do_download)
+            downloaded_path = Path(downloaded)
+            if downloaded_path.is_file():
+                return downloaded_path
+            for f in job_dir.glob("input_source.*"):
+                if f.is_file() and f.stat().st_size > 0:
+                    return f
+            raise APIError(
+                code=ErrorCode.PROCESSING_FAILED,
+                message="Authorized stream could not be saved to disk.",
+                status_code=500,
+            )
+        except APIError:
+            raise
+        except Exception as exc:
+            raise APIError(
+                code=ErrorCode.UNAUTHORIZED_CONTENT,
+                message=f"Authorized stream processing error: {exc}",
+                status_code=403,
+            ) from exc
+
     async def _probe_duration(self, media_path: Path) -> float | None:
         if not shutil.which("ffprobe"):
             return None
@@ -322,9 +392,18 @@ class MediaProcessor:
                     await self.job_store.update_job(
                         spec.job_id, progress=12, stage="downloading_source"
                     )
-                    ext = safe_extension_from_name(spec.source_url.split("?", 1)[0], ".media")
-                    input_path = job_dir / f"input_primary{ext}"
-                    await self._download_approved_source(spec.source_url, input_path)
+                    is_yt = bool(re.search(r'(?:youtube\.com|youtu\.be)', spec.source_url, re.I))
+                    if is_yt and self.settings.ENABLE_AUTHORIZED_YTDLP_DOWNLOAD:
+                        input_path = await self._download_authorized_yt_stream(
+                            spec.source_url,
+                            job_dir,
+                            spec.output_format,
+                            spec.video_max_height,
+                        )
+                    else:
+                        ext = safe_extension_from_name(spec.source_url.split("?", 1)[0], ".media")
+                        input_path = job_dir / f"input_primary{ext}"
+                        await self._download_approved_source(spec.source_url, input_path)
 
                 if spec.audio_source_url:
                     await self.job_store.update_job(
