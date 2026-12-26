@@ -297,16 +297,16 @@ class MediaProcessor:
         else:
             fmt_selector = "bv*+ba/b"
 
+        from app.utils.ytdlp_helper import get_ytdlp_common_opts
+
         out_template = str(job_dir / "input_source.%(ext)s")
-        ydl_opts = {
+        ydl_opts = get_ytdlp_common_opts()
+        ydl_opts.update({
             "format": fmt_selector,
             "outtmpl": out_template,
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": True,
             "socket_timeout": int(self.settings.HTTP_TIMEOUT_SECONDS),
             "max_filesize": self.settings.max_remote_download_bytes,
-        }
+        })
 
         def _do_download() -> str:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
