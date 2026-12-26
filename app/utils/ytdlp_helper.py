@@ -40,14 +40,15 @@ def resolve_ytdlp_cookiefile() -> str | None:
 
 
 def get_ytdlp_common_opts() -> dict[str, Any]:
-    """Common yt-dlp options including android/ios player client and cookies."""
+    """Common yt-dlp options including tv/mweb/android player clients and cookies."""
     opts: dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
+        "geo_bypass": True,
         "extractor_args": {
             "youtube": {
-                "player_client": ["android", "ios", "mweb"]
+                "player-client": ["tv", "mweb", "android", "ios"]
             }
         },
     }
@@ -55,3 +56,4 @@ def get_ytdlp_common_opts() -> dict[str, Any]:
     if cookie_path:
         opts["cookiefile"] = cookie_path
     return opts
+
