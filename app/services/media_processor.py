@@ -393,7 +393,7 @@ class MediaProcessor:
                         spec.job_id, progress=12, stage="downloading_source"
                     )
                     is_yt = bool(re.search(r'(?:youtube\.com|youtu\.be)', spec.source_url, re.I))
-                    if is_yt and self.settings.ENABLE_AUTHORIZED_YTDLP_DOWNLOAD:
+                    if is_yt:
                         input_path = await self._download_authorized_yt_stream(
                             spec.source_url,
                             job_dir,
