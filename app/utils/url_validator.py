@@ -21,7 +21,7 @@ YOUTUBE_HOSTS = frozenset(
 
 _VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _PLAYLIST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{10,64}$")
-_JOB_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+_JOB_ID_RE = re.compile(r"^[a-f0-9]{24,32}$")
 
 
 @dataclass(frozen=True)
