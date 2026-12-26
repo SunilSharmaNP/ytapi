@@ -158,11 +158,12 @@ def _is_ip_globally_routable(ip_str: str) -> bool:
 def _host_matches_allowlist(host: str, allowed_hosts: frozenset[str]) -> bool:
     normalized = host.lower().rstrip(".")
     for entry in allowed_hosts:
-        if entry.startswith("*."):
-            suffix = entry[1:]  # ".example.com"
+        cleaned = entry.lower().strip()
+        if cleaned.startswith("*."):
+            suffix = cleaned[1:]  # ".example.com"
             if normalized.endswith(suffix) and len(normalized) > len(suffix):
                 return True
-        elif normalized == entry:
+        elif normalized == cleaned or normalized.endswith("." + cleaned):
             return True
     return False
 
