@@ -68,6 +68,7 @@ class InMemoryJobStore:
         output_format: OutputFormat,
     ) -> JobRecord:
         now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(seconds=self._retention_seconds)
         # 24-character hex ID matches Hostinger regex /^[a-f0-9]{24}$/
         job_id = uuid.uuid4().hex[:24]
         record = JobRecord(
