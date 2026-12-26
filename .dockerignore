@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.venv
+venv
+tests
+php-integration
+README.md
+docker-compose.yml
+/tmp/ssytdl_jobs

@@ -1,0 +1,12 @@
+# Deny direct web access to private config, client library, and documentation
+<FilesMatch "^(api-config\.php|api-client\.php|README-INTEGRATION\.md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+Options -Indexes

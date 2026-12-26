@@ -1,0 +1,23 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ssytdl-private-api
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=${PORT:-8000}
+      - APP_ENV=${APP_ENV:-development}
+      - TEMP_STORAGE_DIR=/tmp/ssytdl_jobs
+    tmpfs:
+      - /tmp/ssytdl_jobs:size=512m,mode=1777
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
